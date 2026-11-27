@@ -56,6 +56,8 @@ Também existem entidades para armazenar referências enviadas pelos clientes, a
 
 Os relacionamentos permitem conectar os dados sem repetições desnecessárias, contribuindo para uma estrutura organizada e facilitando o gerenciamento das informações e das funcionalidades do sistema.
 
+<img width="1600" height="1154" alt="WhatsApp Image 2026-11-27 at 09 58 22" src="https://github.com/user-attachments/assets/84efd229-a700-4a80-ba55-ba9315fdf84a" />
+
 ## Fluxo principal
 
 1. O cliente acessa o site, visualiza os trabalhos e escolhe um tatuador.
@@ -74,13 +76,15 @@ Os relacionamentos permitem conectar os dados sem repetições desnecessárias, 
 - [ ] Integração real com a API do WhatsApp Business
 
 ## Telas
-- Inicio
+- **Inicio**
 <img width="1320" height="723" alt="image" src="https://github.com/user-attachments/assets/c59b1a6b-a938-4cd1-92f2-2e6fb52bf249" />
 <img width="1917" height="729" alt="image" src="https://github.com/user-attachments/assets/a72376eb-83d5-45fe-930d-33dc5f00d4e2" />
 <img width="1131" height="711" alt="image" src="https://github.com/user-attachments/assets/5476d256-3494-4453-8133-814af347f08e" />
-- Tela login
+
+- **Login**
 <img width="1919" height="911" alt="image" src="https://github.com/user-attachments/assets/2db15ed4-cc21-4b28-9b1d-5fe4b0cde053" />
-- Tela do Tatuador
+
+- **Tela inicial do Tatuador**
 <img width="1900" height="908" alt="image" src="https://github.com/user-attachments/assets/2cce2ce7-35e3-4fb9-9564-8e2eba115dfe" />
 
 ## Como abrir o protótipo
