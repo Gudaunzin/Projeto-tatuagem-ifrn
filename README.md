@@ -50,13 +50,12 @@ O protótipo também inclui página inicial, galeria, perfil dos tatuadores, das
 
 A modelagem do banco de dados foi desenvolvida para organizar as informações necessárias ao funcionamento do sistema, utilizando entidades, atributos, chaves primárias e chaves estrangeiras para identificar registros e estabelecer relacionamentos entre as tabelas.
 
-Entre as principais entidades estão **Cliente, Tatuador, Agendamento, Estilo e Mensagem**. A entidade Agendamento conecta informações como o cliente, o tatuador escolhido, o estilo e o local do corpo.
-
 Também existem entidades para armazenar referências enviadas pelos clientes, autorizações de menores de idade, conversas, trabalhos do portfólio e notificações do painel administrativo.
 
 Os relacionamentos permitem conectar os dados sem repetições desnecessárias, contribuindo para uma estrutura organizada e facilitando o gerenciamento das informações e das funcionalidades do sistema.
 
-<img width="1600" height="1154" alt="WhatsApp Image 2026-11-27 at 09 58 22" src="https://github.com/user-attachments/assets/84efd229-a700-4a80-ba55-ba9315fdf84a" />
+<img width="1600" height="1003" alt="image" src="https://github.com/user-attachments/assets/bdcb627b-e724-455b-b975-7cafda080dc9" />
+
 
 ## Fluxo principal
 
