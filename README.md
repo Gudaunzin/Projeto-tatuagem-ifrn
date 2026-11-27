@@ -54,7 +54,7 @@ Também existem entidades para armazenar referências enviadas pelos clientes, a
 
 Os relacionamentos permitem conectar os dados sem repetições desnecessárias, contribuindo para uma estrutura organizada e facilitando o gerenciamento das informações e das funcionalidades do sistema.
 
-<img width="1600" height="1003" alt="image" src="https://github.com/user-attachments/assets/bdcb627b-e724-455b-b975-7cafda080dc9" />
+<img width="1600" height="936" alt="image" src="https://github.com/user-attachments/assets/aae428a4-98ed-411d-8e7a-a183714f9840" />
 
 
 ## Fluxo principal
