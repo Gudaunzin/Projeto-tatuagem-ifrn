@@ -2,56 +2,85 @@ import { apiRequest } from './http';
 
 const MOCK_TATUADORES = [
   {
-    id_tatuador: 'a0000000-0000-0000-0000-000000000001',
+    id: 1,
     nome: 'Pedro Henrique',
-    especialidades: 'Realismo, Blackwork',
-    bio: 'Focado em composições de alto contraste, sombras marcadas e peças autorais.',
-    foto: null,
+    bio: 'Especialista em composições de alto contraste, sombras marcadas e peças autorais.',
+    foto_url: null,
+    especialidades: ['Realismo', 'Blackwork'],
   },
   {
-    id_tatuador: 'a0000000-0000-0000-0000-000000000002',
+    id: 2,
     nome: 'Marco Fênix',
-    especialidades: 'Oriental, Old School',
     bio: 'Traços clássicos, cores sólidas e fluxos orientais pensados para a anatomia.',
-    foto: null,
+    foto_url: null,
+    especialidades: ['Oriental', 'Old School'],
   },
   {
-    id_tatuador: 'a0000000-0000-0000-0000-000000000003',
+    id: 3,
     nome: 'Ana Sombra',
-    especialidades: 'Fine Line, Blackwork',
     bio: 'Linhas precisas, composições delicadas e artes botânicas ou geométricas.',
-    foto: null,
+    foto_url: null,
+    especialidades: ['Fine Line', 'Blackwork'],
   },
 ];
 
-const MOCK_HORARIOS = {
-  manha: ['09:00', '10:30'],
-  tarde: ['14:00', '16:00'],
-  noite: ['18:30'],
-};
+export function normalizarTatuador(raw) {
+  if (!raw) return null;
+  const especialidades = Array.isArray(raw.especialidades)
+    ? raw.especialidades
+    : typeof raw.especialidades === 'string'
+    ? raw.especialidades
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  return {
+    id: Number(raw.id ?? raw.id_tatuador),
+    nome: raw.nome || '',
+    bio: raw.bio || '',
+    foto_url: raw.foto_url ?? raw.foto ?? null,
+    especialidades,
+  };
+}
 
 export async function listarTatuadores() {
   try {
     const data = await apiRequest('/tatuadores');
-    return Array.isArray(data) ? data : data.items || data.tatuadores || [];
+    const lista = Array.isArray(data) ? data : data?.itens || data?.items || [];
+    return lista.map(normalizarTatuador);
   } catch {
     return MOCK_TATUADORES;
   }
 }
 
 export async function obterTatuadorPorId(id) {
+  if (!id) return null;
   try {
-    return await apiRequest(`/tatuadores/${id}`);
+    const data = await apiRequest(`/tatuadores/${Number(id)}`);
+    return normalizarTatuador(data);
   } catch {
-    return MOCK_TATUADORES.find((t) => String(t.id_tatuador) === String(id)) || null;
+    return MOCK_TATUADORES.find((t) => Number(t.id) === Number(id)) || null;
   }
 }
 
-export async function consultarHorariosTatuador(id, dataPreferida = '') {
+export async function consultarHorariosTatuador(id, dataISO) {
+  if (!id || !dataISO) {
+    return { data: dataISO || '', horarios: [] };
+  }
+
   try {
-    const query = dataPreferida ? `?data=${encodeURIComponent(dataPreferida)}` : '';
-    return await apiRequest(`/tatuadores/${id}/horarios${query}`);
+    const query = `?data=${encodeURIComponent(dataISO)}`;
+    const res = await apiRequest(`/tatuadores/${Number(id)}/horarios${query}`);
+    return {
+      data: res?.data || dataISO,
+      horarios: Array.isArray(res?.horarios) ? res.horarios : [],
+    };
   } catch {
-    return MOCK_HORARIOS;
+    // Mock para teste local quando o back-end ainda não respondeu
+    return {
+      data: dataISO,
+      horarios: ['09:00', '10:30', '14:30', '16:00'],
+    };
   }
 }

@@ -12,23 +12,16 @@ export default function ProjetosPage({
   onAlterarFiltro,
   onAgendar,
 }) {
-  const categoriasExtraidas = Array.from(
-    new Set(
-      tatuadores
-        .flatMap((t) =>
-          (t.especialidades || '')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        )
-    )
+  const categoriasDoBanco = Array.from(
+    new Set(tatuadores.flatMap((t) => t.especialidades || []))
   );
-
-  const categorias = Array.from(new Set([...CATEGORIAS_PADRAO, ...categoriasExtraidas]));
+  const categorias = Array.from(new Set([...CATEGORIAS_PADRAO, ...categoriasDoBanco]));
 
   const tatuadoresFiltrados = estiloFiltro
     ? tatuadores.filter((t) =>
-        (t.especialidades || '').toLowerCase().includes(estiloFiltro.toLowerCase())
+        (t.especialidades || []).some(
+          (esp) => esp.toLowerCase() === estiloFiltro.toLowerCase()
+        )
       )
     : tatuadores;
 
@@ -36,7 +29,7 @@ export default function ProjetosPage({
     <section className="page-section">
       <div className="container">
         <div className="section-header">
-          <span className="section-kicker">Portfólio &amp; Estilos</span>
+          <span className="section-kicker">Portfólio &amp; Especialidades</span>
           <h2 className="section-title">
             Projetos &amp; <em>Especialidades</em>
           </h2>
@@ -62,21 +55,23 @@ export default function ProjetosPage({
 
         <div className="gallery-grid">
           {tatuadoresFiltrados.map((t, idx) => (
-            <div key={t.id_tatuador} className="gallery-card">
+            <div key={t.id} className="gallery-card">
               <div className="gallery-thumb">
-                <span>[{estiloFiltro || t.especialidades || 'Portfólio'}]</span>
+                <span>[{estiloFiltro || (t.especialidades?.[0] ?? 'Portfólio')}]</span>
               </div>
               <div className="gallery-info">
                 <div>
                   <strong>{t.nome}</strong>
                   <div className="gallery-tag">
-                    {t.especialidades || `Artista #${String(idx + 1).padStart(2, '0')}`}
+                    {t.especialidades?.length
+                      ? t.especialidades.join(' • ')
+                      : `Artista #${String(idx + 1).padStart(2, '0')}`}
                   </div>
                 </div>
                 <button
                   className="btn-outline"
                   style={{ padding: '8px 12px' }}
-                  onClick={() => onAgendar(t.id_tatuador)}
+                  onClick={() => onAgendar(t.id)}
                 >
                   Agendar
                 </button>

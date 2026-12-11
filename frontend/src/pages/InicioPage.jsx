@@ -47,7 +47,7 @@ export default function InicioPage({
           <div className="tatuadores-grid">
             {tatuadores.map((t, index) => (
               <TatuadorCard
-                key={t.id_tatuador}
+                key={t.id}
                 tatuador={t}
                 indice={index}
                 onAgendar={onSelecionarArtista}

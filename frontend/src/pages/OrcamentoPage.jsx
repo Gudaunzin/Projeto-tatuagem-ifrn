@@ -1,64 +1,77 @@
 import { useEffect, useState } from 'react';
 import { criarAgendamento, consultarHorariosTatuador } from '../services';
 
-const ESTILOS_OPCOES = [
-  'Old School',
-  'Fine Line',
-  'Oriental',
-  'Blackwork',
-  'Colorida',
-  'Realismo',
-];
-
 const FORM_INICIAL = {
   nome: '',
-  data_nascimento: '',
   whatsapp: '',
-  id_tatuador: '',
+  data_nascimento: '',
+  tatuador_id: '',
+  data: '',
+  horario: '',
   estilo: '',
   local_corpo: '',
-  descricao_ideia: '',
-  data_preferida: '',
-  periodo: 'manha',
+  descricao: '',
   nome_responsavel: '',
 };
 
 export default function OrcamentoPage({ tatuadores, tatuadorInicialId = '' }) {
   const [form, setForm] = useState({
     ...FORM_INICIAL,
-    id_tatuador: tatuadorInicialId || '',
+    tatuador_id: tatuadorInicialId ? String(tatuadorInicialId) : '',
   });
-  const [horariosDisponiveis, setHorariosDisponiveis] = useState(null);
+  const [horariosDisponiveis, setHorariosDisponiveis] = useState([]);
+  const [carregandoHorarios, setCarregandoHorarios] = useState(false);
   const [referencias, setReferencias] = useState([]);
-  const [docResponsavel, setDocResponsavel] = useState(null);
+  const [autorizacaoResponsavel, setAutorizacaoResponsavel] = useState(null);
   const [mensagemStatus, setMensagemStatus] = useState('');
 
   useEffect(() => {
-    if (!form.id_tatuador) {
-      setHorariosDisponiveis(null);
+    if (!form.tatuador_id || !form.data) {
+      setHorariosDisponiveis([]);
       return;
     }
-    consultarHorariosTatuador(form.id_tatuador, form.data_preferida).then(setHorariosDisponiveis);
-  }, [form.id_tatuador, form.data_preferida]);
+
+    let ativo = true;
+    setCarregandoHorarios(true);
+
+    consultarHorariosTatuador(form.tatuador_id, form.data).then((res) => {
+      if (!ativo) return;
+      const lista = Array.isArray(res?.horarios) ? res.horarios : [];
+      setHorariosDisponiveis(lista);
+      setCarregandoHorarios(false);
+    });
+
+    return () => {
+      ativo = false;
+    };
+  }, [form.tatuador_id, form.data]);
 
   const isMenorDeIdade = () => {
     if (!form.data_nascimento) return false;
     const hoje = new Date();
-    const nasc = new Date(form.data_nascimento);
-    let idade = hoje.getFullYear() - nasc.getFullYear();
-    const m = hoje.getMonth() - nasc.getMonth();
-    if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+    const [ano, mes, dia] = form.data_nascimento.split('-').map(Number);
+    if (!ano || !mes || !dia) return false;
+
+    let idade = hoje.getFullYear() - ano;
+    const mesAtual = hoje.getMonth() + 1;
+    const diaAtual = hoje.getDate();
+    if (mesAtual < mes || (mesAtual === mes && diaAtual < dia)) idade--;
     return idade < 18;
   };
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === 'data' ? { horario: '' } : {}),
+    }));
   };
 
-  const handleArquivosReferencia = (e) => {
-    const arquivos = Array.from(e.target.files);
+  const handleReferenciasChange = (e) => {
+    const arquivos = Array.from(e.target.files || []);
     if (arquivos.length > 5) {
-      alert('O limite máximo é de 5 imagens de referência!');
+      alert('O limite é de até 5 imagens de referência.');
       e.target.value = '';
       setReferencias([]);
       return;
@@ -68,30 +81,57 @@ export default function OrcamentoPage({ tatuadores, tatuadorInicialId = '' }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMensagemStatus('Enviando solicitação para /api/v1/agendamentos...');
+
+    if (isMenorDeIdade() && !autorizacaoResponsavel) {
+      setMensagemStatus('Envie o arquivo de autorização do responsável para clientes menores de 18 anos.');
+      return;
+    }
+
+    setMensagemStatus('Enviando solicitação para POST /api/v1/agendamentos...');
 
     const dadosEnvio = new FormData();
-    Object.entries(form).forEach(([chave, valor]) => {
-      if (valor) dadosEnvio.append(chave, valor);
-    });
+    dadosEnvio.append('nome', form.nome.trim());
+    dadosEnvio.append('whatsapp', form.whatsapp.trim());
+    dadosEnvio.append('data_nascimento', form.data_nascimento);
+    dadosEnvio.append('tatuador_id', String(Number(form.tatuador_id)));
+    dadosEnvio.append('data', form.data);
+    dadosEnvio.append('horario', form.horario);
+
+    // Inclui estilo/local no texto caso o back-end espere tudo em descricao
+    const detalhesExtras = [
+      form.estilo ? `Estilo: ${form.estilo}` : '',
+      form.local_corpo ? `Local: ${form.local_corpo}` : '',
+      form.nome_responsavel ? `Responsável: ${form.nome_responsavel}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    const descricaoFinal = detalhesExtras
+      ? `${form.descricao.trim()} (${detalhesExtras})`
+      : form.descricao.trim();
+
+    dadosEnvio.append('descricao', descricaoFinal);
 
     referencias.forEach((arquivo) => {
       dadosEnvio.append('referencias', arquivo);
     });
 
-    if (isMenorDeIdade() && docResponsavel) {
-      dadosEnvio.append('arquivo_documento', docResponsavel);
+    if (autorizacaoResponsavel) {
+      dadosEnvio.append('autorizacao_responsavel', autorizacaoResponsavel);
     }
 
     try {
-      await criarAgendamento(dadosEnvio);
-      setMensagemStatus('Solicitação de agendamento enviada com sucesso!');
-      setForm({ ...FORM_INICIAL, id_tatuador: form.id_tatuador });
+      const resposta = await criarAgendamento(dadosEnvio);
+      const idCriado = resposta?.id ? ` #${resposta.id}` : '';
+      const statusCriado = resposta?.status ? ` (status: ${resposta.status})` : '';
+      setMensagemStatus(
+        `${resposta?.mensagem || `Solicitação${idCriado} enviada com sucesso`}${statusCriado}.`
+      );
+      setForm({ ...FORM_INICIAL, tatuador_id: form.tatuador_id });
       setReferencias([]);
-      setDocResponsavel(null);
+      setAutorizacaoResponsavel(null);
     } catch (err) {
-      console.log('Payload FormData preparado:', Object.fromEntries(dadosEnvio));
-      setMensagemStatus(`Aviso: ${err.message}`);
+      setMensagemStatus(`Erro: ${err.message}`);
     }
   };
 
@@ -111,18 +151,18 @@ export default function OrcamentoPage({ tatuadores, tatuadorInicialId = '' }) {
               Vamos dar vida às <em>suas ideias.</em>
             </h3>
             <p>
-              Preencha as coordenadas do seu projeto. Nossa equipe analisará as referências e
-              entrará em contato pelo WhatsApp.
+              Escolha o tatuador, a data e o horário disponível. A solicitação passa pela análise do
+              estúdio antes da confirmação.
             </p>
             <ul className="budget-steps">
               <li>
-                <strong>01.</strong> Escolha seu artista e estilo favorito
+                <strong>01.</strong> Escolha o tatuador e a data desejada
               </li>
               <li>
-                <strong>02.</strong> Informe o local do corpo e detalhes da arte
+                <strong>02.</strong> Selecione um horário disponível (HH:mm)
               </li>
               <li>
-                <strong>03.</strong> Anexe até 5 imagens de referência
+                <strong>03.</strong> Descreva a ideia e anexe até 5 referências
               </li>
             </ul>
           </aside>
@@ -133,47 +173,96 @@ export default function OrcamentoPage({ tatuadores, tatuadorInicialId = '' }) {
                 Tatuador *
                 <select
                   className="field-select"
-                  name="id_tatuador"
-                  value={form.id_tatuador}
+                  name="tatuador_id"
+                  value={form.tatuador_id}
                   onChange={handleChange}
                   required
                 >
                   <option value="">Escolha um artista...</option>
                   {tatuadores.map((t) => (
-                    <option key={t.id_tatuador} value={t.id_tatuador}>
-                      {t.nome} ({t.especialidades})
+                    <option key={t.id} value={t.id}>
+                      {t.nome}
+                      {t.especialidades?.length ? ` (${t.especialidades.join(', ')})` : ''}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="field-label">
-                Estilo da Tatuagem *
-                <select
-                  className="field-select"
-                  name="estilo"
-                  value={form.estilo}
+                Data Desejada (AAAA-MM-DD) *
+                <input
+                  className="field-input"
+                  type="date"
+                  name="data"
+                  value={form.data}
                   onChange={handleChange}
                   required
-                >
-                  <option value="">Escolha um estilo...</option>
-                  {ESTILOS_OPCOES.map((est) => (
-                    <option key={est} value={est}>
-                      {est}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
             </div>
 
             <div className="form-row">
               <label className="field-label">
-                Seu Nome *
+                Horário Desejado (HH:mm) *
+                {horariosDisponiveis.length > 0 ? (
+                  <select
+                    className="field-select"
+                    name="horario"
+                    value={form.horario}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">
+                      {carregandoHorarios ? 'Carregando horários...' : 'Selecione um horário...'}
+                    </option>
+                    {horariosDisponiveis.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    className="field-input"
+                    type="time"
+                    name="horario"
+                    value={form.horario}
+                    onChange={handleChange}
+                    required
+                  />
+                )}
+                {form.tatuador_id && form.data && (
+                  <small style={{ color: 'var(--text-secondary)', textTransform: 'none' }}>
+                    {carregandoHorarios
+                      ? 'Consultando disponibilidade...'
+                      : horariosDisponiveis.length > 0
+                      ? `Disponíveis: ${horariosDisponiveis.join(', ')}`
+                      : 'Sem slots retornados para a data; informe HH:mm se desejar.'}
+                  </small>
+                )}
+              </label>
+
+              <label className="field-label">
+                Estilo / Local (Opcional)
+                <input
+                  className="field-input"
+                  type="text"
+                  name="local_corpo"
+                  placeholder="Ex: Fine Line • Antebraço"
+                  value={form.local_corpo}
+                  onChange={handleChange}
+                />
+              </label>
+            </div>
+
+            <div className="form-row">
+              <label className="field-label">
+                Nome Completo *
                 <input
                   className="field-input"
                   type="text"
                   name="nome"
-                  placeholder="Nome completo"
+                  placeholder="Seu nome completo"
                   value={form.nome}
                   onChange={handleChange}
                   required
@@ -181,7 +270,7 @@ export default function OrcamentoPage({ tatuadores, tatuadorInicialId = '' }) {
               </label>
 
               <label className="field-label">
-                Data de Nascimento *
+                Data de Nascimento (AAAA-MM-DD) *
                 <input
                   className="field-input"
                   type="date"
@@ -196,125 +285,68 @@ export default function OrcamentoPage({ tatuadores, tatuadorInicialId = '' }) {
             {isMenorDeIdade() && (
               <div className="minor-box">
                 <span className="minor-box-title">
-                  Cliente menor de 18 anos — Autorização do Responsável
+                  Cliente menor de 18 anos — Autorização do Responsável Obrigatória
                 </span>
                 <label className="field-label">
-                  Nome do Responsável *
+                  Nome do Responsável (para registro na descrição)
                   <input
                     className="field-input"
                     type="text"
                     name="nome_responsavel"
+                    placeholder="Nome do responsável legal"
                     value={form.nome_responsavel}
                     onChange={handleChange}
-                    required
                   />
                 </label>
                 <label className="field-label">
-                  Documento do Responsável (PDF/Foto)
+                  Arquivo de Autorização (autorizacao_responsavel) *
                   <input
                     className="field-input"
                     type="file"
-                    onChange={(e) => setDocResponsavel(e.target.files[0])}
+                    name="autorizacao_responsavel"
+                    accept="image/jpeg,image/png,application/pdf"
+                    onChange={(e) => setAutorizacaoResponsavel(e.target.files?.[0] || null)}
+                    required
                   />
                 </label>
               </div>
             )}
 
-            <div className="form-row">
-              <label className="field-label">
-                WhatsApp (com DDD) *
-                <input
-                  className="field-input"
-                  type="tel"
-                  name="whatsapp"
-                  placeholder="+55 84 99999-9999"
-                  value={form.whatsapp}
-                  onChange={handleChange}
-                  required
-                />
-              </label>
-
-              <label className="field-label">
-                Local do Corpo *
-                <input
-                  className="field-input"
-                  type="text"
-                  name="local_corpo"
-                  placeholder="Ex: Antebraço, Costas..."
-                  value={form.local_corpo}
-                  onChange={handleChange}
-                  required
-                />
-              </label>
-            </div>
-
             <label className="field-label">
-              Descrição da Ideia *
-              <textarea
-                className="field-textarea"
-                name="descricao_ideia"
-                rows="3"
-                placeholder="Descreva tamanho aproximado, elementos e detalhes..."
-                value={form.descricao_ideia}
+              WhatsApp com DDI e DDD (E.164) *
+              <input
+                className="field-input"
+                type="tel"
+                name="whatsapp"
+                placeholder="+5584999999999"
+                value={form.whatsapp}
                 onChange={handleChange}
                 required
               />
             </label>
 
-            <div className="form-row">
-              <label className="field-label">
-                Data Preferida
-                <input
-                  className="field-input"
-                  type="date"
-                  name="data_preferida"
-                  value={form.data_preferida}
-                  onChange={handleChange}
-                />
-              </label>
-
-              <div className="field-label">
-                <span>Período Preferido</span>
-                <div className="periodo-group">
-                  {[
-                    { valor: 'manha', rotulo: 'Manhã' },
-                    { valor: 'tarde', rotulo: 'Tarde' },
-                    { valor: 'noite', rotulo: 'Noite' },
-                  ].map((item) => (
-                    <label
-                      key={item.valor}
-                      className={`periodo-option ${
-                        form.periodo === item.valor ? 'selected' : ''
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="periodo"
-                        value={item.valor}
-                        checked={form.periodo === item.valor}
-                        onChange={handleChange}
-                      />
-                      {item.rotulo}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {horariosDisponiveis && (
-              <div className="status-banner" style={{ fontWeight: 500 }}>
-                Disponibilidade consultada para o artista selecionado.
-              </div>
-            )}
+            <label className="field-label">
+              Descrição da Tatuagem *
+              <textarea
+                className="field-textarea"
+                name="descricao"
+                rows="3"
+                placeholder="Descreva sua ideia, tamanho aproximado e detalhes..."
+                value={form.descricao}
+                onChange={handleChange}
+                required
+              />
+            </label>
 
             <label className="field-label">
-              Anexar Referências (Máximo 5 imagens)
+              Imagens de Referência (referencias — até 5 arquivos)
               <div className="file-dropzone">
                 <input
                   type="file"
+                  name="referencias"
                   multiple
-                  accept="image/*"
-                  onChange={handleArquivosReferencia}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleReferenciasChange}
                 />
                 <p style={{ marginTop: '8px', fontSize: '0.8rem', color: 'var(--gold)' }}>
                   {referencias.length}/5 arquivo(s) selecionado(s)

@@ -1,25 +1,42 @@
 import { useEffect, useState } from 'react';
 import { obterTatuadorPorId, consultarHorariosTatuador } from '../services';
 
+function getDataHojeISO() {
+  return new Date().toISOString().split('T')[0];
+}
+
 export default function TatuadorDetalhesModal({ tatuadorId, onFechar, onAgendarComTatuador }) {
   const [detalhes, setDetalhes] = useState(null);
-  const [horarios, setHorarios] = useState(null);
-  const [dataConsulta, setDataConsulta] = useState('');
-  const [carregando, setCarregando] = useState(true);
+  const [dataConsulta, setDataConsulta] = useState(getDataHojeISO);
+  const [horarios, setHorarios] = useState([]);
+  const [carregandoPerfil, setCarregandoPerfil] = useState(true);
+  const [carregandoHorarios, setCarregandoHorarios] = useState(false);
 
   useEffect(() => {
     if (!tatuadorId) return;
     let ativo = true;
-    setCarregando(true);
+    setCarregandoPerfil(true);
 
-    Promise.all([
-      obterTatuadorPorId(tatuadorId),
-      consultarHorariosTatuador(tatuadorId, dataConsulta),
-    ]).then(([info, slots]) => {
+    obterTatuadorPorId(tatuadorId).then((info) => {
       if (!ativo) return;
       setDetalhes(info);
-      setHorarios(slots);
-      setCarregando(false);
+      setCarregandoPerfil(false);
+    });
+
+    return () => {
+      ativo = false;
+    };
+  }, [tatuadorId]);
+
+  useEffect(() => {
+    if (!tatuadorId || !dataConsulta) return;
+    let ativo = true;
+    setCarregandoHorarios(true);
+
+    consultarHorariosTatuador(tatuadorId, dataConsulta).then((res) => {
+      if (!ativo) return;
+      setHorarios(res?.horarios || []);
+      setCarregandoHorarios(false);
     });
 
     return () => {
@@ -49,25 +66,33 @@ export default function TatuadorDetalhesModal({ tatuadorId, onFechar, onAgendarC
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="section-kicker" style={{ margin: 0 }}>
-            Informações Públicas &amp; Disponibilidade
+            Informações Públicas &amp; Horários
           </span>
           <button className="btn-outline" style={{ padding: '6px 12px' }} onClick={onFechar}>
             Fechar
           </button>
         </div>
 
-        {carregando ? (
-          <p className="footer-copy">Consultando artista e horários...</p>
+        {carregandoPerfil ? (
+          <p className="footer-copy">Carregando perfil...</p>
         ) : (
           <>
             <h3 style={{ fontSize: '1.6rem' }}>{detalhes?.nome || 'Tatuador'}</h3>
-            <p className="wanted-specs">
-              {detalhes?.especialidades || 'Especialidades não informadas'}
-            </p>
+
+            {Array.isArray(detalhes?.especialidades) && detalhes.especialidades.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {detalhes.especialidades.map((esp) => (
+                  <span key={esp} className="filter-pill active">
+                    {esp}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {detalhes?.bio && <p style={{ fontSize: '0.92rem' }}>{detalhes.bio}</p>}
 
             <label className="field-label">
-              Consultar data (opcional)
+              Data para consultar disponibilidade (AAAA-MM-DD)
               <input
                 type="date"
                 className="field-input"
@@ -78,37 +103,21 @@ export default function TatuadorDetalhesModal({ tatuadorId, onFechar, onAgendarC
 
             <div>
               <span className="field-label" style={{ marginBottom: '8px' }}>
-                Horários disponíveis
+                Horários disponíveis em {dataConsulta}
               </span>
-              {Array.isArray(horarios) ? (
+
+              {carregandoHorarios ? (
+                <span className="footer-copy">Consultando horários...</span>
+              ) : horarios.length > 0 ? (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {horarios.length ? (
-                    horarios.map((h, i) => (
-                      <span key={i} className="filter-pill">
-                        {typeof h === 'string' ? h : h.horario || h.hora}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="footer-copy">Sem horários cadastrados para este filtro.</span>
-                  )}
-                </div>
-              ) : horarios && typeof horarios === 'object' ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {Object.entries(horarios).map(([periodo, lista]) => (
-                    <div key={periodo} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-                      <strong style={{ textTransform: 'capitalize', color: 'var(--gold)', minWidth: '64px' }}>
-                        {periodo}:
-                      </strong>
-                      {(Array.isArray(lista) ? lista : []).map((slot, i) => (
-                        <span key={i} className="filter-pill">
-                          {slot}
-                        </span>
-                      ))}
-                    </div>
+                  {horarios.map((slot) => (
+                    <span key={slot} className="filter-pill">
+                      {slot}
+                    </span>
                   ))}
                 </div>
               ) : (
-                <span className="footer-copy">Disponibilidade sob consulta no orçamento.</span>
+                <span className="footer-copy">Nenhum horário disponível para esta data.</span>
               )}
             </div>
 

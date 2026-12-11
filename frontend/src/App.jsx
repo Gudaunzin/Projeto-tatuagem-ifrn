@@ -23,9 +23,9 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSelecionarArtista = (id_tatuador) => {
+  const handleSelecionarArtista = (id) => {
     setModalTatuadorId(null);
-    setTatuadorSelecionado(id_tatuador);
+    setTatuadorSelecionado(id);
     navegarPara('orcamento');
   };
 
