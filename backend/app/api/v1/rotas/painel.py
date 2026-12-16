@@ -2,7 +2,9 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse
+from urllib.parse import quote
+
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.core.config import Settings, get_settings
@@ -13,7 +15,7 @@ from app.db.conexao import transacao
 from app.models.agendamento import StatusAgendamento
 from app.repositories import painel_repo
 from app.services import painel_service
-from app.storage.local import ArmazenamentoLocal, get_armazenamento
+from app.storage.local import get_armazenamento
 
 router = APIRouter(prefix="/painel", tags=["Privado · Painel"])
 Conta = Annotated[dict, Depends(tatuador_atual)]
@@ -55,13 +57,14 @@ def alterar_status(id_agendamento: int, dados: AlteracaoStatus, conta: Conta,
 
 @router.get("/agendamentos/{id_agendamento}/arquivos/{id_arquivo}")
 def baixar_arquivo(id_agendamento: int, id_arquivo: int, conta: Conta,
-                   armazenamento: ArmazenamentoLocal = Depends(get_armazenamento)):
+                   armazenamento = Depends(get_armazenamento)):
     with transacao() as conn:
         item = painel_repo.arquivo(conn,conta["id"],id_agendamento,id_arquivo)
     if not item:
         raise ErroApi(404,"NAO_ENCONTRADO","Arquivo não encontrado.")
-    caminho = armazenamento.caminho(item["chave_armazenamento"])
-    if not caminho.is_file():
+    conteudo = armazenamento.ler(item["chave_armazenamento"])
+    if conteudo is None:
         raise ErroApi(404,"NAO_ENCONTRADO","Arquivo não encontrado.")
-    return FileResponse(caminho,media_type=item["mime_type"],filename=item["nome_original"],
-                        headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
+    return Response(conteudo,media_type=item["mime_type"],
+                    headers={"Content-Disposition":f"attachment; filename*=UTF-8''{quote(item['nome_original'])}",
+                             "Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})

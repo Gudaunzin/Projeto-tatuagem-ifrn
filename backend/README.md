@@ -19,6 +19,39 @@ O login e painel são privados; o cliente continua sem cadastro.
 5. Suba a API: `uvicorn app.main:app --reload`.
 6. Em `frontend`: `npm ci` e `npm run dev`. Abra a página e escolha **Área do tatuador**, ou use `http://localhost:5173/#painel`. Se necessário, configure `VITE_API_URL=http://localhost:8000/api/v1` no arquivo `.env.local` do frontend.
 
+## Banco no Supabase
+
+1. Crie o projeto em supabase.com (região São Paulo, se possível) e anote a senha do banco.
+2. Abra **SQL Editor → New query**, cole todo o arquivo `supabase/schema_completo.sql` e clique em **Run**.
+   Ele cria o schema `newgate` com todas as tabelas (já inclui as migrações 001 e 002), a galeria `portfolio`,
+   alguns estilos, um tatuador de exemplo e os dois buckets de imagem. Pode rodar de novo sem problema.
+3. Em **Connect**, copie a string do **Session pooler** (porta 5432) para `DATABASE_URL` no `.env`.
+4. Em **Project Settings → API Keys**, copie a **chave secreta** (`sb_secret_...` ou a antiga `service_role`)
+   para `SUPABASE_SECRET_KEY`, preencha `SUPABASE_URL` e mude `ARMAZENAMENTO=supabase`.
+   Essa chave só fica no `.env` do back-end: nunca no React nem no Git.
+5. Crie a conta do tatuador normalmente: `python -m scripts.criar_conta --tatuador 1 --email ...`.
+
+### Imagens
+
+As imagens **não ficam dentro das tabelas**: o arquivo vai para o Supabase Storage e o banco guarda só o endereço.
+
+| O quê | Bucket | Coluna no banco | Quem envia |
+|---|---|---|---|
+| Foto de perfil do tatuador | `tatuadores` (público) | `tatuador.foto` (URL) | script ou painel do Supabase |
+| Galeria / portfólio | `tatuadores` (público) | `portfolio.url` | script ou painel do Supabase |
+| Referências do cliente | `agendamentos` (privado) | `arquivo.chave_armazenamento` | formulário do site (automático) |
+| Autorização do responsável | `agendamentos` (privado) | `arquivo.chave_armazenamento` | formulário do site (automático) |
+
+Pelo script (valida a imagem, envia e atualiza o banco):
+
+```bash
+python -m scripts.enviar_imagem --tatuador 1 --arquivo foto.jpg
+python -m scripts.enviar_imagem --tatuador 1 --arquivo trampo.png --portfolio --legenda "Rosa fineline" --estilo 1
+```
+
+Pelo painel do Supabase: **Storage → tatuadores → Upload file**, clique no arquivo → **Get URL** e cole a URL
+na coluna `foto` do tatuador em **Table Editor** (escolha o schema `newgate`).
+
 ## Configurar Chatwoot
 
 É necessária uma instalação Chatwoot funcionando com um canal WhatsApp Business configurado, conta e inbox existentes e um agente cadastrado para cada tatuador. A integração usa a [Application API oficial](https://developers.chatwoot.com/api-reference/conversations/conversations-list).

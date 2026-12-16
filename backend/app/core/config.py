@@ -6,6 +6,7 @@ da hospedagem; o arquivo .env é só para a máquina de cada dev.
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
@@ -31,6 +32,13 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("storage")
     max_referencias: int = Field(5, ge=0)
     max_tamanho_arquivo_mb: int = Field(5, ge=1)
+
+    # Onde guardar arquivos: "local" (pasta storage_dir) ou "supabase" (Supabase Storage)
+    armazenamento: Literal["local", "supabase"] = "local"
+    supabase_url: str = ""          # ex.: https://abcdxyz.supabase.co
+    supabase_secret_key: str = ""   # chave secreta (service_role). NUNCA no front-end.
+    supabase_bucket_privado: str = "agendamentos"
+    supabase_bucket_publico: str = "tatuadores"
 
     # Sessões privadas do tatuador e Chatwoot (somente back-end).
     sessao_horas: int = Field(8, ge=1, le=24)

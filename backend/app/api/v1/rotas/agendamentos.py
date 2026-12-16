@@ -8,7 +8,7 @@ from app.core.erros import ErroValidacao, campos_de_erros
 from app.models.agendamento import AgendamentoCriado, SolicitacaoAgendamento
 from app.models.erro import RespostaErro
 from app.services import agendamento_service
-from app.storage.local import ArmazenamentoLocal, get_armazenamento
+from app.storage.local import get_armazenamento
 
 router = APIRouter(tags=["Público · Agendamentos"])
 
@@ -35,7 +35,7 @@ def criar_agendamento(
     referencias: Annotated[list[UploadFile], File()] = [],
     autorizacao_responsavel: Annotated[UploadFile | None, File()] = None,
     settings: Settings = Depends(get_settings),
-    armazenamento: ArmazenamentoLocal = Depends(get_armazenamento),
+    armazenamento=Depends(get_armazenamento),
 ):
     """Recebe o formulário de solicitação (multipart/form-data). Sem login.
 
