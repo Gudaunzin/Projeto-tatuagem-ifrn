@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
 export function extrairMensagemErro(errorBody, status) {
   if (errorBody?.erro?.mensagem) {
@@ -31,7 +31,9 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null);
-    throw new Error(extrairMensagemErro(errorBody, response.status));
+    const erro = new Error(extrairMensagemErro(errorBody, response.status));
+    erro.status = response.status;
+    throw erro;
   }
 
   if (response.status === 204) return null;

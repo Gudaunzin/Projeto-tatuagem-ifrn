@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     max_referencias: int = Field(5, ge=0)
     max_tamanho_arquivo_mb: int = Field(5, ge=1)
 
+    # Sessões privadas do tatuador e Chatwoot (somente back-end).
+    sessao_horas: int = Field(8, ge=1, le=24)
+    chatwoot_url: str = "http://localhost:3000"
+    chatwoot_account_id: int = Field(2, gt=0)
+    chatwoot_api_token: str = ""
+    # JSON opcional: { "ID_DO_AGENTE": "token individual" }
+    chatwoot_agent_tokens: dict[str, str] = Field(default_factory=dict)
+
     # Regras de negócio
     fuso_estudio: str = "America/Fortaleza"
     idade_maioridade: int = 18

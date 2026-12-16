@@ -32,6 +32,9 @@ export default function Navbar({ abaAtiva, onSelecionarAba }) {
           >
             Orçamento
           </button>
+          <button className="nav-btn nav-painel" onClick={() => onSelecionarAba('painel')}>
+            Área do tatuador
+          </button>
         </nav>
       </div>
     </header>

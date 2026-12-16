@@ -46,6 +46,13 @@ def criar_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
 
+    @app.middleware("http")
+    async def evitar_cache_privado(request, call_next):
+        resposta = await call_next(request)
+        if request.url.path.startswith(("/api/v1/auth", "/api/v1/painel", "/api/v1/conversas")):
+            resposta.headers["Cache-Control"] = "no-store"
+        return resposta
+
     registrar_handlers(app)
     app.include_router(api_v1, prefix="/api/v1")
     return app

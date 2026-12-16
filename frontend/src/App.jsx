@@ -6,9 +6,11 @@ import TatuadorDetalhesModal from './components/TatuadorDetalhesModal';
 import InicioPage from './pages/InicioPage';
 import ProjetosPage from './pages/ProjetosPage';
 import OrcamentoPage from './pages/OrcamentoPage';
+import AreaTatuador from './pages/AreaTatuador';
+import './pages/painel.css';
 
 export default function App() {
-  const [abaAtiva, setAbaAtiva] = useState('inicio');
+  const [abaAtiva, setAbaAtiva] = useState(() => window.location.hash === '#painel' ? 'painel' : 'inicio');
   const [tatuadores, setTatuadores] = useState([]);
   const [estiloFiltro, setEstiloFiltro] = useState('');
   const [tatuadorSelecionado, setTatuadorSelecionado] = useState('');
@@ -20,6 +22,8 @@ export default function App() {
 
   const navegarPara = (aba) => {
     setAbaAtiva(aba);
+    if (aba === 'painel') window.location.hash = 'painel';
+    else if (window.location.hash === '#painel') window.history.replaceState(null, '', window.location.pathname + window.location.search);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -28,6 +32,14 @@ export default function App() {
     setTatuadorSelecionado(id);
     navegarPara('orcamento');
   };
+
+  useEffect(() => {
+    const mudou = () => setAbaAtiva(window.location.hash === '#painel' ? 'painel' : 'inicio');
+    window.addEventListener('hashchange', mudou);
+    return () => window.removeEventListener('hashchange', mudou);
+  }, []);
+
+  if (abaAtiva === 'painel') return <AreaTatuador onVoltar={() => navegarPara('inicio')} />;
 
   return (
     <div className="app-wrapper">
