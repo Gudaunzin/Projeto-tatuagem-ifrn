@@ -9,7 +9,7 @@ Sistema web de agendamento para estúdios de tatuagem. A plataforma permite que 
 | Wygna Vitória |
 | João Marcos |
 | Luiz José |
-| Julia Fernandes |
+| Kevillyn Vitoria |
 
 ## Trilha escolhida
 
